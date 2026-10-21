@@ -1,0 +1,9 @@
+{
+    "name": "fauzan/pemweb-obe",
+    "description": "Backend REST API Praktikum Pemrograman Web Modul 09 - Universitas Borneo Tarakan",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "vlucas/phpdotenv": "^5.7"
+    }
+}

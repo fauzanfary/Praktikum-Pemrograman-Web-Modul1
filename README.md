@@ -46,6 +46,47 @@ Proyek ini telah melalui tahap pengujian resolusi layar menggunakan mode *Respon
 
 ## Panduan Menjalankan Proyek Lokal
 
-1. Pastikan **Laragon** (atau *local web server* sejenis) dalam keadaan aktif (Apache berjalan).
-2. Kloning repository ini atau letakkan folder proyek di dalam direktori `C:\laragon\www\pemweb-obe`.
-3. Buka *browser* dan akses URL: `http://localhost/pemweb-obe/`
+1. Pastikan **Laragon 5** dalam keadaan aktif (klik **Start All**, Apache berjalan).
+2. Pastikan versi PHP yang aktif di Laragon adalah **PHP 8.4** (`php -v`).
+3. Kloning repository ini atau letakkan folder proyek di dalam direktori `C:\laragon\www\pemweb-obe`.
+4. Buka Terminal Laragon, lalu install dependensi Composer:
+   ```bash
+   composer install
+   ```
+5. Buat file `.env` dari template `.env.example`:
+   ```bash
+   cp .env.example .env
+   ```
+6. Buka *browser* untuk frontend: `http://localhost/pemweb-obe/`
+7. Akses REST API: `http://localhost/pemweb-obe/api/index.php`
+
+---
+
+## Dokumentasi Backend & REST API (Modul 09 OBE)
+
+* **Versi PHP:** PHP 8.4 (dengan `declare(strict_types=1)`).
+* **Package Manager:** Composer (`vlucas/phpdotenv` untuk parsing environment).
+* **Server Lokal:** Laragon 5 (Apache Web Server).
+* **Konfigurasi Environment:**
+  * `.env.example`: Template publik tanpa kredensial rahasia (tercatat di Git).
+  * `.env`: Konfigurasi lokal dan kredensial rahasia (diabaikan oleh Git melalui `.gitignore`).
+
+### Spesifikasi Endpoint REST API
+
+| Method | Endpoint | Deskripsi | Status Code | Header Khusus |
+|---|---|---|---|---|
+| `GET` | `/api/index.php` | Root info API & pembacaan konfigurasi `.env` | `200 OK` | `Content-Type: application/json` |
+| `GET` | `/api/health.php` | Health check service status (`{"status":"ok"}`) | `200 OK` | `Content-Type: application/json` |
+| `DELETE` | `/api/health.php` | Method ditolak | `405 Method Not Allowed` | `Allow: GET` |
+| `GET` | `/api/alats.php` | Mendapatkan daftar data alat/barang | `200 OK` | `Content-Type: application/json` |
+| `POST` | `/api/alats.php` | Menambahkan data alat baru (input JSON) | `201 Created` | `Content-Type: application/json` |
+| `POST` | `/api/alats.php` | Request dengan sintaks JSON rusak/tidak valid | `400 Bad Request` | `Content-Type: application/json` |
+| `POST` | `/api/alats.php` | Validasi bisnis gagal (nama kosong, >100 char, jumlah < 0) | `422 Unprocessable Content` | `Content-Type: application/json` |
+| `DELETE` | `/api/alats.php` | Method tidak diizinkan pada endpoint alats | `405 Method Not Allowed` | `Allow: GET, POST` |
+
+### Ringkasan Pengujian Semantik HTTP
+1. **HTTP 200 OK**: Permintaan `GET /api/health.php` dan `GET /api/alats.php` berhasil mengembalikan payload JSON.
+2. **HTTP 201 Created**: Permintaan `POST /api/alats.php` dengan payload valid `{"nama":"Kabel UTP Cat6","jumlah":15}` berhasil menyimpan data.
+3. **HTTP 400 Bad Request**: Permintaan `POST /api/alats.php` dengan body JSON yang rusak/sintaks error ditangkap via `JsonException` dan dikembalikan dengan status 400.
+4. **HTTP 422 Unprocessable Content**: Permintaan `POST /api/alats.php` dengan data valid secara sintaks tetapi melanggar aturan bisnis (misalnya `nama` > 100 karakter atau `jumlah` bernilai negatif) ditolak dengan status 422.
+5. **HTTP 405 Method Not Allowed**: Permintaan dengan method yang tidak didukung (misalnya `DELETE /api/alats.php`) menghasilkan status 405 disertai header `Allow: GET, POST`.

@@ -1,0 +1,13 @@
+# Dependency Composer
+/vendor/
+
+# Environment lokal dan file sensitif (TIDAK BOLEH di-commit)
+.env
+.env.backup
+.env.local
+
+# IDE / OS temporary files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
