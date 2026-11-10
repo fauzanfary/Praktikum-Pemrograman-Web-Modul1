@@ -56,8 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initBeritaEvents();
     // ===================================
 
-    // Modul 5: DOM, Event, Web Storage
-    renderItems();            
+    // Modul 5 & 11: Integrasi Full-Stack CRUD API Database
+    loadKomoditasFromApi();
     initFilterEvents();       
     initThemePreference();    
     initLatihanModul5();      
@@ -71,13 +71,48 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ==========================================
-// 3. FUNGSI MODUL 5 (DOM & STORAGE)
+// 3. FUNGSI MODUL 5 & MODUL 11: INTEGRASI FULL-STACK API KOMODITAS
 // ==========================================
-function renderItems() {
+let komoditasDbList = [];
+
+export async function loadKomoditasFromApi() {
     const container = document.querySelector('#daftar-alat');
     if (!container) return;
 
-    let filtered = inventaris.filter(item => {
+    container.innerHTML = '<p style="grid-column: 1/-1; text-align:center; color: var(--primary); padding:20px;">Memuat data komoditas dari basis data...</p>';
+
+    try {
+        let url = `./api/komoditas.php?page=1&per_page=50`;
+        if (currentSearch) {
+            url += `&search=${encodeURIComponent(currentSearch)}`;
+        }
+
+        const res = await fetch(url);
+        if (!res.ok) {
+            throw new Error(`HTTP Error ${res.status}`);
+        }
+        const json = await res.json();
+        komoditasDbList = json.data || [];
+        renderItemsFromDb();
+    } catch (err) {
+        console.error('Gagal mengambil data komoditas:', err);
+        container.innerHTML = `
+            <div style="grid-column: 1/-1; text-align:center; color: #dc2626; padding: 20px;">
+                <p>Gagal memuat data dari database lokal: ${err.message}</p>
+                <button id="btn-retry-komoditas" class="btn-primary" style="margin-top: 10px; cursor:pointer;">
+                    <i class="fa-solid fa-rotate-right"></i> Coba Lagi
+                </button>
+            </div>
+        `;
+        document.querySelector('#btn-retry-komoditas')?.addEventListener('click', loadKomoditasFromApi);
+    }
+}
+
+function renderItemsFromDb() {
+    const container = document.querySelector('#daftar-alat');
+    if (!container) return;
+
+    let filtered = komoditasDbList.filter(item => {
         const matchFilter = (currentFilter === 'Semua') || (item.kondisi === currentFilter);
         const matchSearch = item.nama.toLowerCase().includes(currentSearch.toLowerCase());
         return matchFilter && matchSearch;
@@ -88,7 +123,7 @@ function renderItems() {
 
     if (limitedItems.length === 0) {
         const emptyMsg = document.createElement('p');
-        emptyMsg.textContent = 'Tidak ada data komoditas yang sesuai.';
+        emptyMsg.textContent = 'Tidak ada data komoditas di basis data yang sesuai.';
         emptyMsg.style.gridColumn = '1 / -1';
         container.append(emptyMsg);
         return;
@@ -106,7 +141,8 @@ function renderItems() {
 
         const info = document.createElement('p');
         info.style.color = 'var(--text-muted)';
-        info.textContent = `${item.kategori} | ${item.jumlah}`;
+        const hargaFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(item.harga);
+        info.textContent = `${item.kategori} | ${hargaFmt}`;
 
         const badge = document.createElement('div');
         let badgeClass = 'badge ';
@@ -118,24 +154,111 @@ function renderItems() {
         badge.style.display = 'inline-block';
         badge.style.padding = '4px 10px';
         badge.style.borderRadius = '20px';
-        badge.textContent = item.kondisi;
+        badge.textContent = item.kondisi || 'Harga Stabil';
 
-        const detailBtn = document.createElement('button');
-        detailBtn.className = 'btn-detail';
-        detailBtn.dataset.id = item.id;
-        detailBtn.textContent = 'Detail';
-        detailBtn.style.padding = '4px 12px';
-        detailBtn.style.border = '1px solid #0056b3';
-        detailBtn.style.color = '#0056b3';
-        detailBtn.style.background = 'transparent';
-        detailBtn.style.borderRadius = '6px';
-        detailBtn.style.cursor = 'pointer';
-        detailBtn.style.display = 'block';
-        detailBtn.style.marginTop = '10px';
+        // Action Buttons: Edit & Hapus (Modul 11)
+        const btnGroup = document.createElement('div');
+        btnGroup.style.display = 'flex';
+        btnGroup.style.gap = '8px';
+        btnGroup.style.marginTop = '12px';
 
-        article.append(title, info, badge, detailBtn);
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn-edit';
+        editBtn.dataset.id = item.id;
+        editBtn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Edit';
+        editBtn.style.padding = '5px 12px';
+        editBtn.style.border = '1px solid #d97706';
+        editBtn.style.color = '#d97706';
+        editBtn.style.background = 'transparent';
+        editBtn.style.borderRadius = '6px';
+        editBtn.style.cursor = 'pointer';
+        editBtn.onclick = () => editKomoditasPrompt(item);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'btn-delete';
+        deleteBtn.dataset.id = item.id;
+        deleteBtn.innerHTML = '<i class="fa-solid fa-trash"></i> Hapus';
+        deleteBtn.style.padding = '5px 12px';
+        deleteBtn.style.border = '1px solid #dc2626';
+        deleteBtn.style.color = '#dc2626';
+        deleteBtn.style.background = 'transparent';
+        deleteBtn.style.borderRadius = '6px';
+        deleteBtn.style.cursor = 'pointer';
+        deleteBtn.onclick = () => hapusKomoditas(item.id, item.nama);
+
+        btnGroup.append(editBtn, deleteBtn);
+        article.append(title, info, badge, btnGroup);
         container.append(article);
     });
+}
+
+// Fungsi DELETE terintegrasi backend (Modul 11 Langkah 4 & 6)
+async function hapusKomoditas(id, nama) {
+    if (!confirm(`Apakah Anda yakin ingin menghapus komoditas "${nama}" dari database?`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`./api/komoditas.php?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
+
+        const resJson = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(resJson.error?.message || `HTTP ${response.status}`);
+        }
+
+        alert(`Sukses: ${resJson.message || 'Data berhasil dihapus.'}`);
+        await loadKomoditasFromApi();
+    } catch (err) {
+        console.error('Delete error:', err);
+        alert(`Gagal menghapus data: ${err.message}`);
+    }
+}
+
+// Fungsi UPDATE/PUT terintegrasi backend (Modul 11 Langkah 3 & 6)
+async function editKomoditasPrompt(item) {
+    const hargaBaruStr = prompt(`Ubah Harga untuk "${item.nama}" (saat ini: Rp ${item.harga}):`, item.harga);
+    if (hargaBaruStr === null) return; // User cancel
+
+    const hargaBaru = parseInt(hargaBaruStr, 10);
+    if (isNaN(hargaBaru) || hargaBaru < 0) {
+        alert('Harga tidak valid! Harus bilangan bulat positif.');
+        return;
+    }
+
+    const kondisiBaru = prompt(`Ubah Kondisi ("Harga Naik", "Harga Turun", "Harga Stabil"):`, item.kondisi);
+    if (kondisiBaru === null) return;
+
+    try {
+        const response = await fetch(`./api/komoditas.php?id=${encodeURIComponent(item.id)}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                harga: hargaBaru,
+                kondisi: kondisiBaru
+            })
+        });
+
+        const resJson = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(resJson.error?.message || `HTTP ${response.status}`);
+        }
+
+        alert(`Sukses: Komoditas "${item.nama}" berhasil diperbarui ke database!`);
+        await loadKomoditasFromApi();
+    } catch (err) {
+        console.error('Update error:', err);
+        alert(`Gagal memperbarui data: ${err.message}`);
+    }
 }
 
 function initFilterEvents() {
@@ -145,7 +268,7 @@ function initFilterEvents() {
             tombolFilter.forEach(btn => btn.classList.remove('active'));
             button.classList.add('active');
             currentFilter = button.dataset.filter;
-            renderItems();
+            renderItemsFromDb();
         });
     });
 }
@@ -175,7 +298,7 @@ function initLatihanModul5() {
     if (searchInput) {
         searchInput.addEventListener('input', (e) => {
             currentSearch = e.target.value.trim();
-            renderItems(); 
+            renderItemsFromDb(); 
         });
     }
 
@@ -196,7 +319,7 @@ function initLatihanModul5() {
         limitSelect.addEventListener('change', (e) => {
             currentLimit = parseInt(e.target.value);
             localStorage.setItem('itemsPerPage', currentLimit);
-            renderItems();
+            renderItemsFromDb();
         });
     }
 }
@@ -290,9 +413,48 @@ function initFormValidasi() {
             return;
         }
 
-        status.style.color = '#16a34a';
-        status.style.backgroundColor = '#dcfce7';
-        status.textContent = `Data Valid dan siap dikirim! (Preview: ${data.get('nama')})`;
+        // Kirim data ke backend API via fetch POST (Modul 11 Langkah 2 & 6)
+        status.style.color = '#0053AA';
+        status.style.backgroundColor = '#e0f2fe';
+        status.textContent = 'Menyimpan data ke server...';
+
+        const payload = {
+            nama: data.get('nama'),
+            kategori: data.get('kategori'),
+            harga: parseInt(data.get('jumlah'), 10),
+            kondisi: data.get('kondisi')
+        };
+
+        fetch('./api/komoditas.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(async res => {
+            const resJson = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                const errMsg = resJson.error?.message || `HTTP ${res.status}`;
+                const detailErrors = resJson.error?.fields ? Object.values(resJson.error.fields).join(', ') : '';
+                throw new Error(`${errMsg} ${detailErrors ? '(' + detailErrors + ')' : ''}`);
+            }
+            return resJson;
+        })
+        .then(resData => {
+            status.style.color = '#16a34a';
+            status.style.backgroundColor = '#dcfce7';
+            status.textContent = `Berhasil! Komoditas "${resData.data.nama}" telah tersimpan ke basis data.`;
+            form.reset();
+            loadKomoditasFromApi(); // Refresh daftar komoditas di tabel
+        })
+        .catch(err => {
+            console.error('Submit API error:', err);
+            status.style.color = '#dc2626';
+            status.style.backgroundColor = '#fee2e2';
+            status.textContent = `Gagal menyimpan ke basis data: ${err.message}`;
+        });
     });
 }
 

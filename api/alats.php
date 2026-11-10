@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/middleware.php';
 applyApiMiddleware();
 
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$method = strtoupper(trim($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
 // -----------------------------------------------------------------------------
 // 1. Method GET: Mengembalikan array data sementara
