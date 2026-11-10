@@ -3,11 +3,17 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/middleware.php';
 require_once dirname(__DIR__) . '/src/KomoditasRepository.php';
+require_once dirname(__DIR__) . '/src/AuthHelper.php';
 
 applyApiMiddleware();
 
 $method = strtoupper(trim($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 $repository = new KomoditasRepository();
+
+// [Modul 12 Langkah 5]: Lindungi endpoint Create, Update, dan Delete agar hanya role admin atau petugas
+if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+    requireRole(['admin', 'petugas']);
+}
 
 // Ambil ID dari query string jika ada (misal: /api/komoditas.php?id=1)
 $idParam = $_GET['id'] ?? null;
