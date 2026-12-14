@@ -1,92 +1,102 @@
-# Sembako Hub Tarakan - Modul 3 Praktikum Pemrograman Web OBE
+# Pangan Tarakanku — Sistem Informasi Pemantauan Harga Pangan Kota Tarakan (`v1.0.0-rc1`)
 
-Repository ini berisi implementasi Tugas Praktikum Pemrograman Web Modul 3 (CSS Modern, Responsive Design, Flexbox/Grid, dan Dasar UI/UX) berbasis *Outcome-Based Education* (OBE). Proyek ini merupakan *landing page* dan *dashboard* informasi kelistrikan pasar atau kebutuhan pokok (sembako) yang interaktif dan responsif.
+## 1. Nama dan Tujuan Aplikasi
+**Pangan Tarakanku** adalah aplikasi web full-stack untuk memantau harga pangan pokok harian, peta sebaran harga per wilayah, informasi Harga Eceran Tertinggi (HET), serta berita pangan di Kota Tarakan, Kalimantan Utara. Proyek ini dikembangkan secara inkremental sebagai proyek individu Mata Kuliah Praktikum Pemrograman Web OBE 2026 (Program Studi Sarjana Teknik Komputer, Universitas Borneo Tarakan).
 
-## Informasi Mahasiswa
-* **Nama:** Ahmad Fauzan Al Ghifari.
-* **NPM:** 2440304012.
-* **Program Studi:** Sarjana Teknik Komputer.
-* **Universitas:** Universitas Borneo Tarakan (2026).
+## 2. Masalah dan Pengguna Sasaran
+* **Masalah:** Masyarakat dan pedagang di wilayah pesisir/perbatasan (Kota Tarakan) sering kesulitan memantau fluktuasi harga bahan pokok harian antar pasar secara transparan dan cepat.
+* **Pengguna Sasaran:**
+  1. **Masyarakat Umum (`viewer` / Publik):** Memantau harga harian, HET, peta wilayah, dan berita pangan.
+  2. **Petugas Pasar (`petugas`):** Mencatat dan memperbarui data harga komoditas pasar.
+  3. **Admin Dinas (`admin`):** Mengelola penuh data komoditas dan memantau kualitas data.
 
----
+## 3. Fitur Utama
+* Dashboard kartu harga rata-rata komoditas dengan slider interaktif, pencarian, filter kondisi harga, dan mode terang/gelap.
+* Peta wilayah Kota Tarakan, tabel peraturan & HET, serta berita pangan terkini berbasis Fetch API.
+* REST API CRUD penuh pada entitas komoditas (`/api/komoditas.php`) dengan filter, pencarian, pagination, dan validasi input.
+* Sistem Autentikasi & Otorisasi berbasis peran (`admin`, `petugas`, `viewer`) menggunakan session cookie (`HttpOnly`, `SameSite=Lax`) dan hashing BCrypt.
+* Pertahanan keamanan OWASP Top 10:2025: PDO Prepared Statements, `textContent` anti-XSS, CSRF Token (`hash_equals`), dan mode production `display_errors=Off`.
 
-## Catatan Keputusan Desain (Design Decisions)
+## 4. Arsitektur dan Stack Teknologi
+* **Frontend:** HTML5 Semantik, CSS3 Modern (Flexbox, Grid, Custom Properties, Responsive), JavaScript ES Modules (`js/app.js`).
+* **Backend:** PHP 8.4 Native Modular (`api/*.php`, `src/KomoditasRepository.php`, `src/AuthHelper.php`, `api/middleware.php`).
+* **Database:** MySQL 5.7+ / MariaDB (`pemweb_obe`) melalui PDO.
+* **Dependency & CI:** Composer (`vlucas/phpdotenv`), GitHub Actions (`.github/workflows/php-lint.yml`).
+* **Server Lokal Standar:** Laragon 5 (`Apache 2.4` + `PHP 8.4` + `MySQL`).
 
-Dalam pengembangan UI/UX Sembako Hub, beberapa keputusan desain teknis telah diambil untuk memenuhi standar aksesibilitas dan responsivitas modern:
-
-### 1. Arsitektur CSS & Custom Properties
-Menggunakan pendekatan *CSS Variables* (`:root`) untuk membangun sistem desain yang konsisten.. Palet warna diatur secara terpusat (seperti `--primary: #10b981;`, `--bg-surface`, dan `--text-main`), termasuk pengelolaan variabel *shadow* (`--shadow-sm`, `--shadow-md`) dan *border-radius* agar memudahkan transisi tema di masa depan..
-
-### 2. Pendekatan Layout (Flexbox & CSS Grid)
-* **Flexbox:** Digunakan pada komponen 1-dimensi seperti navigasi (`nav ul`) dengan kombinasi `display: flex; flex-wrap: wrap; justify-content: center;` untuk memastikan menu beradaptasi dengan baik di layar sempit tanpa terpotong..
-* **CSS Grid:** Diterapkan pada layout utama (`.main-grid`). Pada mode *mobile*, layout menggunakan `grid-template-columns: 1fr;` (satu kolom), yang kemudian diubah strukturnya pada layar lebar..
-
-### 3. Responsive Design (Mobile-First)
-Desain dibangun dengan prinsip *mobile-first*, di mana pengaturan default CSS ditujukan untuk layar kecil (HP). Penyesuaian tata letak untuk Desktop dan Tablet dilakukan menggunakan Media Query `@media (min-width: 64rem)` yang secara otomatis menyesuaikan tata letak kolom *header* (`flex-direction: row; justify-content: space-between;`) agar proporsional di layar lebar..
-
-### 4. Komponen UI Reusable
-Proyek ini memecah elemen antarmuka menjadi minimal 3 kelas komponen yang dapat digunakan ulang (reusable).:
-* **`.card`**: Komponen kotak pembungkus konten dengan efek transisi *hover* dan *box-shadow* dinamis (`box-shadow: var(--shadow-hover); transform: translateY(-4px);`)..
-* **`.btn`**: Tombol interaktif (Call-to-Action) dengan properti animasi, *padding*, dan efek bayangan..
-* **`.hero-section`**: Area *banner* utama yang dikelola menggunakan pengaturan Flexbox sentral (`align-items: center; text-align: center;`)..
-
-### 5. Aksesibilitas Visual (a11y)
-Untuk memenuhi standar aksesibilitas dasar (keterbacaan dan navigasi *keyboard*), properti `:focus-visible` diterapkan pada semua elemen tautan (`a`), tombol (`button`), dan *form* (`input`, `select`).. Ketika elemen tersebut difokuskan via *keyboard* (tombol Tab), akan muncul *outline* tebal sebesar `3px solid var(--accent)` dengan *offset* `2px`, sehingga pengguna disabilitas visual dapat dengan mudah mengetahui posisi interaksi mereka..
-
----
-
-## Dokumentasi Responsivitas (Pengujian)
-
-Proyek ini telah melalui tahap pengujian resolusi layar menggunakan mode *Responsive Design Mode* pada *browser*. Bukti visual dapat dilihat pada dokumentasi internal.:
-1. **Desktop View:** Menampilkan struktur grid sejajar ke samping dengan pemanfaatan ruang layar yang maksimal..
-2. **Tablet View:** Tampilan adaptif di mana elemen mulai menyesuaikan proporsi lebar.
-3. **Mobile View:** Tampilan menyusut menjadi format satu kolom (`1fr`) ke bawah agar konten mudah digulir (scroll) di ponsel pintar tanpa adanya *horizontal scrolling*..
-
----
-
-## Panduan Menjalankan Proyek Lokal
-
-1. Pastikan **Laragon 5** dalam keadaan aktif (klik **Start All**, Apache berjalan).
-2. Pastikan versi PHP yang aktif di Laragon adalah **PHP 8.4** (`php -v`).
-3. Kloning repository ini atau letakkan folder proyek di dalam direktori `C:\laragon\www\pemweb-obe`.
-4. Buka Terminal Laragon, lalu install dependensi Composer:
-   ```bash
-   composer install
+## 5. Persyaratan dan Instalasi (Mode Lokal — Laragon 5 + PHP 8.4)
+1. Pasang **Laragon 5** dengan **PHP 8.4** dan **MySQL** aktif.
+2. Clone repositori ke direktori web Laragon:
+   ```cmd
+   cd C:\laragon\www
+   git clone https://github.com/fauzanfary/Praktikum-Pemrograman-Web-Modul1.git pemweb-obe
+   cd pemweb-obe
    ```
-5. Buat file `.env` dari template `.env.example`:
-   ```bash
-   cp .env.example .env
+3. Pasang dependensi Composer:
+   ```cmd
+   php C:\laragon\bin\composer\composer.phar install
    ```
-6. Buka *browser* untuk frontend: `http://localhost/pemweb-obe/`
-7. Akses REST API: `http://localhost/pemweb-obe/api/index.php`
+4. Salin konfigurasi environment lokal:
+   ```cmd
+   copy .env.example .env
+   ```
+5. Jalankan **Laragon 5 → Start All**, lalu akses aplikasi pada `http://localhost/pemweb-obe/index.html`.
 
----
+## 6. Konfigurasi Environment (`.env`)
+File `.env` lokal tidak pernah di-commit ke Git (diblokir di `.gitignore`). Gunakan `.env.example` sebagai acuan:
+```env
+APP_ENV=development
+APP_DEBUG=true
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=pemweb_obe
+DB_USERNAME=root
+DB_PASSWORD=
+```
+*Untuk server production, ubah `APP_ENV=production` dan `APP_DEBUG=false` agar `display_errors=Off` aktif otomatis.*
 
-## Dokumentasi Backend & REST API (Modul 09 OBE)
+## 7. Skema Database & Migration / Seeding
+1. Buat database `pemweb_obe` lalu import [database/schema.sql](database/schema.sql).
+2. Jalankan seeder akun awal:
+   ```cmd
+   php database/seed_users.php
+   ```
+3. Diagram ERD lengkap tersedia pada [docs/ERD.md](docs/ERD.md).
 
-* **Versi PHP:** PHP 8.4 (dengan `declare(strict_types=1)`).
-* **Package Manager:** Composer (`vlucas/phpdotenv` untuk parsing environment).
-* **Server Lokal:** Laragon 5 (Apache Web Server).
-* **Konfigurasi Environment:**
-  * `.env.example`: Template publik tanpa kredensial rahasia (tercatat di Git).
-  * `.env`: Konfigurasi lokal dan kredensial rahasia (diabaikan oleh Git melalui `.gitignore`).
+## 8. Dokumentasi API
+Dokumentasi lengkap seluruh endpoint aktual tersedia di [docs/api.md](docs/api.md), dan panduan pengguna di [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
-### Spesifikasi Endpoint REST API
+| Method | Endpoint | Tujuan | Auth / Role | Status Code |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/register.php` | Daftar akun baru | Publik | `201`, `422` |
+| `POST` | `/api/login.php` | Login & buat sesi | Publik | `200`, `401` |
+| `GET` | `/api/me.php` | Profil user login | Login | `200`, `401` |
+| `POST` | `/api/logout.php` | Akhiri sesi | Login | `200` |
+| `GET` | `/api/csrf.php` | Ambil CSRF token | Publik / Sesi | `200` |
+| `GET` | `/api/komoditas.php` | Daftar / detail komoditas | Publik | `200`, `400`, `404` |
+| `POST` | `/api/komoditas.php` | Tambah komoditas | `admin`, `petugas` | `201`, `401`, `403`, `422` |
+| `PUT/PATCH` | `/api/komoditas.php?id={id}` | Ubah komoditas | `admin`, `petugas` | `200`, `401`, `403`, `404`, `422` |
+| `DELETE` | `/api/komoditas.php?id={id}` | Hapus komoditas | `admin`, `petugas` | `200`, `401`, `403`, `404` |
 
-| Method | Endpoint | Deskripsi | Status Code | Header Khusus |
-|---|---|---|---|---|
-| `GET` | `/api/index.php` | Root info API & pembacaan konfigurasi `.env` | `200 OK` | `Content-Type: application/json` |
-| `GET` | `/api/health.php` | Health check service status (`{"status":"ok"}`) | `200 OK` | `Content-Type: application/json` |
-| `DELETE` | `/api/health.php` | Method ditolak | `405 Method Not Allowed` | `Allow: GET` |
-| `GET` | `/api/alats.php` | Mendapatkan daftar data alat/barang | `200 OK` | `Content-Type: application/json` |
-| `POST` | `/api/alats.php` | Menambahkan data alat baru (input JSON) | `201 Created` | `Content-Type: application/json` |
-| `POST` | `/api/alats.php` | Request dengan sintaks JSON rusak/tidak valid | `400 Bad Request` | `Content-Type: application/json` |
-| `POST` | `/api/alats.php` | Validasi bisnis gagal (nama kosong, >100 char, jumlah < 0) | `422 Unprocessable Content` | `Content-Type: application/json` |
-| `DELETE` | `/api/alats.php` | Method tidak diizinkan pada endpoint alats | `405 Method Not Allowed` | `Allow: GET, POST` |
+## 9. Akun Demo & Peran (Lokal)
+| Role | Email | Password Demo | Hak Akses |
+| :--- | :--- | :--- | :--- |
+| `admin` | `admin@tarakanku.go.id` | `AdminTarakan2026!` | Penuh (GET, POST, PUT, DELETE) |
+| `petugas` | `petugas.gusher@tarakanku.go.id` | `PetugasGusher123!` | Kelola komoditas (GET, POST, PUT, DELETE) |
+| `viewer` | `warga@tarakanku.go.id` | `WargaTarakan123!` | Hanya baca (GET); POST/DELETE ditolak `403` |
 
-### Ringkasan Pengujian Semantik HTTP
-1. **HTTP 200 OK**: Permintaan `GET /api/health.php` dan `GET /api/alats.php` berhasil mengembalikan payload JSON.
-2. **HTTP 201 Created**: Permintaan `POST /api/alats.php` dengan payload valid `{"nama":"Kabel UTP Cat6","jumlah":15}` berhasil menyimpan data.
-3. **HTTP 400 Bad Request**: Permintaan `POST /api/alats.php` dengan body JSON yang rusak/sintaks error ditangkap via `JsonException` dan dikembalikan dengan status 400.
-4. **HTTP 422 Unprocessable Content**: Permintaan `POST /api/alats.php` dengan data valid secara sintaks tetapi melanggar aturan bisnis (misalnya `nama` > 100 karakter atau `jumlah` bernilai negatif) ditolak dengan status 422.
-5. **HTTP 405 Method Not Allowed**: Permintaan dengan method yang tidak didukung (misalnya `DELETE /api/alats.php`) menghasilkan status 405 disertai header `Allow: GET, POST`.
+## 10. Testing, Security & Deployment (Ringkasan Before–After Modul 13–14)
+* **Security Review (Modul 13):** 7 area OWASP Top 10:2025 diaudit; `requireRole(['admin','petugas'])` menegakkan `401`/`403`; CSRF token `random_bytes(32)` + `hash_equals()` aktif; `php uji_modul_13.php` lulus 100%; `composer.phar validate` valid.
+* **Testing & Audit (Modul 14):** 14 test case di [TEST_PLAN.md](TEST_PLAN.md) lulus 100% (`php uji_modul_14.php` → `14/14 PASS`). Perbaikan 5 isu Lighthouse di `index.html` menghasilkan skor **Performance 88 (CLS 0)**, **Accessibility 95**, **Best Practices 96**, dan **SEO 100**.
+* **URL Deployment & Fallback Lokal:**
+  * Staging/Production: *(isi URL hosting aktif saat demo)*
+  * Fallback Demo Lokal: `http://localhost/pemweb-obe/index.html` (Laragon 5 + PHP 8.4 + export database lokal). Lihat [DEPLOYMENT_NOTES.md](DEPLOYMENT_NOTES.md) dan [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+## 11. Kontributor
+* **Ahmad Fauzan Al Ghifari** — NPM `2440304012` (Program Studi Sarjana Teknik Komputer, Fakultas Teknik, Universitas Borneo Tarakan).
+
+## 12. AI Usage Disclosure
+Penggunaan AI dalam proyek ini bersifat membantu penyusunan struktur kode, audit keamanan/aksesibilitas, dan perancangan test case. Seluruh kode dan hasil pengujian diverifikasi secara mandiri di Laragon 5, Postman, dan Chrome DevTools. Catatan lengkap tersedia pada [AI_USAGE_LOG.md](AI_USAGE_LOG.md).
+
+## 13. Lisensi dan Sumber Aset
+Dikembangkan untuk keperluan akademik Praktikum Pemrograman Web OBE 2026 Universitas Borneo Tarakan. Ikon antarmuka menggunakan Font Awesome 6 dan tipografi menggunakan Google Fonts (`Inter`).

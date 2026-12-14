@@ -37,6 +37,39 @@ if (!function_exists('startSecureSession')) {
     }
 }
 
+if (!function_exists('generateCsrfToken')) {
+    
+    function generateCsrfToken(): string
+    {
+        startSecureSession();
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        return (string)$_SESSION['csrf_token'];
+    }
+}
+
+if (!function_exists('verifyCsrfToken')) {
+    /**
+     * Memverifikasi token CSRF dari header X-CSRF-Token atau request body
+     * Menggunakan hash_equals() untuk mencegah timing attack
+     */
+    function verifyCsrfToken(?string $token = null): bool
+    {
+        startSecureSession();
+        $sessionToken = (string)($_SESSION['csrf_token'] ?? '');
+        if ($sessionToken === '') {
+            return false;
+        }
+
+        if ($token === null) {
+            $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $_POST['csrf_token'] ?? '';
+        }
+
+        return hash_equals($sessionToken, (string)$token);
+    }
+}
+
 if (!function_exists('requireLogin')) {
     /**
      * Memastikan user telah login. Jika belum, kirim respon 401 Unauthorized.

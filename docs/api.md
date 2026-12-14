@@ -1,199 +1,42 @@
-# Dokumentasi REST API - Resource Komoditas Pangan
+# Dokumentasi REST API — Pangan Tarakanku (`v1.0.0-rc1`)
+
 **Proyek:** Pangan Tarakanku (Sistem Monitoring Harga Pangan Kota Tarakan)  
-**Standar:** Pemrograman Web OBE 2026 - Modul 11 (CRUD Full-Stack, Validation & Error Handling)  
-**Base URL:** `http://localhost/pemweb-obe/api/komoditas.php`
+**Base URL Lokal:** `http://localhost/pemweb-obe`  
+**Format Data:** `application/json; charset=utf-8`
 
 ---
 
-## Ringkasan Endpoint
+## Ringkasan Seluruh Endpoint Aktual
 
-| HTTP Method | Path | Tujuan | Parameter / Body | Status Code Sukses | Status Code Gagal |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/komoditas.php` | Mengambil daftar komoditas | Query: `kategori`, `search`, `page`, `per_page` | `200 OK` (JSON Array & Pagination) | `400 Bad Request` |
-| `GET` | `/api/komoditas.php?id={id}` | Mengambil detail 1 komoditas | Query: `id` (integer) | `200 OK` (JSON Object) | `400 Bad Request`, `404 Not Found` |
-| `POST` | `/api/komoditas.php` | Menambah komoditas baru | JSON Body: `nama`, `kategori`, `harga`, `kondisi` | `201 Created` | `400 Bad Request`, `422 Unprocessable` |
-| `PUT / PATCH`| `/api/komoditas.php?id={id}` | Memperbarui komoditas | Query: `id`, JSON Body: field yang ingin diperbarui | `200 OK` | `400 Bad Request`, `404 Not Found`, `422 Unprocessable` |
-| `DELETE` | `/api/komoditas.php?id={id}` | Menghapus komoditas | Query: `id` (integer) | `200 OK` | `400 Bad Request`, `404 Not Found` |
+| Method | Endpoint | Tujuan | Auth / Role | Request | Response | Status Code |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/health.php` | Cek status kesehatan API | Publik | - | `{ "status": "ok", ... }` | `200` |
+| `GET` | `/api/csrf.php` | Mengambil CSRF token sesi aktif | Publik / Sesi | Cookie `PHPSESSID` | `{ "status": "success", "csrf_token": "..." }` | `200` |
+| `POST` | `/api/register.php` | Mendaftarkan akun baru | Publik | JSON: `nama`, `email`, `password`, `role` | `{ "status": "success", "data": { id, nama, email, role } }` | `201`, `400`, `422` |
+| `POST` | `/api/login.php` | Autentikasi & membuat sesi cookie | Publik | JSON: `email`, `password` | `{ "status": "success", "data": { id, nama, email, role } }` + `Set-Cookie` | `200`, `400`, `401` |
+| `GET` | `/api/me.php` | Melihat profil user yang sedang login | Login (semua role) | Cookie `PHPSESSID` | `{ "status": "success", "data": { id, nama, email, role, created_at } }` | `200`, `401` |
+| `POST` | `/api/logout.php` | Menghapus sesi & cookie login | Login (semua role) | Cookie `PHPSESSID` | `{ "status": "success", "message": "Logout berhasil..." }` | `200` |
+| `GET` | `/api/komoditas.php` | Daftar komoditas (filter, search, pagination) | Publik | Query: `kategori`, `search`, `page`, `per_page` | `{ "status": "success", "data": [...], "pagination": {...} }` | `200`, `500` |
+| `GET` | `/api/komoditas.php?id={id}` | Detail satu komoditas | Publik | Query: `id` (integer > 0) | `{ "status": "success", "data": { id, nama, kategori, harga, kondisi } }` | `200`, `400`, `404` |
+| `POST` | `/api/komoditas.php` | Menambah komoditas baru | `admin`, `petugas` | JSON: `nama`, `kategori`, `harga`, `kondisi` | `{ "status": "success", "data": { id, ... } }` | `201`, `400`, `401`, `403`, `422` |
+| `PUT / PATCH` | `/api/komoditas.php?id={id}` | Memperbarui data komoditas | `admin`, `petugas` | Query: `id` + JSON field yang diubah | `{ "status": "success", "data": { id, ... } }` | `200`, `400`, `401`, `403`, `404`, `422` |
+| `DELETE` | `/api/komoditas.php?id={id}` | Menghapus data komoditas | `admin`, `petugas` | Query: `id` (integer > 0) | `{ "status": "success", "message": "Komoditas berhasil dihapus." }` | `200`, `400`, `401`, `403`, `404` |
 
 ---
 
-## Format Standar Respons
+## Format Standar Respons Error
+Seluruh endpoint menggunakan struktur error JSON konsisten tanpa pernah membocorkan `password_hash`, detail SQL, maupun stack trace PHP pada mode production (`display_errors=Off`):
 
-### 1. Respons Berhasil (Success)
-```json
-{
-  "status": "success",
-  "data": { ... },
-  "pagination": {
-    "total": 5,
-    "page": 1,
-    "per_page": 10,
-    "total_pages": 1
-  }
-}
-```
-
-### 2. Respons Error Konsisten
-Sesuai standar Modul 11 Dasar Teori 2: `{ "error": { "code", "message", "fields" } }` tanpa membocorkan kredensial basis data atau stack trace.
 ```json
 {
   "status": "error",
   "error": {
-    "code": 422,
-    "message": "Validasi data komoditas gagal.",
+    "code": 403,
+    "message": "Akses ditolak. Anda tidak memiliki izin untuk melakukan tindakan ini.",
     "fields": {
-      "nama": "Nama komoditas harus antara 3 hingga 120 karakter.",
-      "harga": "Harga harus berupa bilangan bulat positif (>= 0)."
+      "required_roles": ["admin", "petugas"],
+      "current_role": "viewer"
     }
   }
 }
 ```
-
----
-
-## Rincian Spesifikasi Endpoint
-
-### 1. GET /api/komoditas.php (Collection, Filter, Search, Pagination)
-* **Tujuan:** Mengambil data komoditas pangan pokok dengan pencarian, filter kategori, dan pembatasan halaman.
-* **Query Parameters:**
-  * `kategori` *(string, opsional)*: Pilihan kategori (misal: `Bumbu Dapur`, `Bahan Pokok`, `Daging`, `Minyak`).
-  * `search` *(string, opsional)*: Kata kunci nama komoditas.
-  * `page` *(int, opsional, default: 1)*: Nomor halaman.
-  * `per_page` *(int, opsional, default: 10)*: Jumlah data per halaman.
-* **Contoh Request:** `GET /api/komoditas.php?kategori=Bumbu%20Dapur&page=1&per_page=5`
-* **Contoh Respons (200 OK):**
-```json
-{
-  "status": "success",
-  "data": [
-    {
-      "id": 3,
-      "nama": "Cabai Rawit Merah",
-      "kategori": "Bumbu Dapur",
-      "harga": 75000,
-      "kondisi": "Harga Naik",
-      "created_at": "2026-10-28 10:32:00",
-      "updated_at": "2026-10-28 10:32:00"
-    }
-  ],
-  "pagination": {
-    "total": 1,
-    "page": 1,
-    "per_page": 5,
-    "total_pages": 1
-  }
-}
-```
-
----
-
-### 2. GET /api/komoditas.php?id={id} (Single Resource)
-* **Tujuan:** Mengambil satu record komoditas berdasarkan kunci primer `id`.
-* **Contoh Request:** `GET /api/komoditas.php?id=1`
-* **Contoh Respons (200 OK):**
-```json
-{
-  "status": "success",
-  "data": {
-    "id": 1,
-    "nama": "Beras Medium",
-    "kategori": "Bahan Pokok",
-    "harga": 14500,
-    "kondisi": "Harga Naik"
-  }
-}
-```
-* **Contoh Respons jika ID Tidak Ditemukan (404 Not Found):**
-```json
-{
-  "status": "error",
-  "error": {
-    "code": 404,
-    "message": "Komoditas dengan ID 99999 tidak ditemukan.",
-    "fields": { "id": "Data tidak ada" }
-  }
-}
-```
-
----
-
-### 3. POST /api/komoditas.php (Create Resource)
-* **Tujuan:** Menambahkan data komoditas baru ke database dengan prepared statement.
-* **Headers:** `Content-Type: application/json`
-* **Body Request:**
-```json
-{
-  "nama": "Ikan Bandeng Juata",
-  "kategori": "Daging & Telur",
-  "harga": 38000,
-  "kondisi": "Harga Stabil"
-}
-```
-* **Contoh Respons Berhasil (201 Created):**
-```json
-{
-  "status": "success",
-  "message": "Komoditas berhasil ditambahkan.",
-  "data": {
-    "id": 7,
-    "nama": "Ikan Bandeng Juata",
-    "kategori": "Daging & Telur",
-    "harga": 38000,
-    "kondisi": "Harga Stabil"
-  }
-}
-```
-
----
-
-### 4. PUT / PATCH /api/komoditas.php?id={id} (Update Resource)
-* **Tujuan:** Memperbarui data komoditas yang ada berdasarkan ID.
-* **Headers:** `Content-Type: application/json`
-* **Query Parameter:** `id` (integer)
-* **Body Request:**
-```json
-{
-  "harga": 40000,
-  "kondisi": "Harga Naik"
-}
-```
-* **Contoh Respons Berhasil (200 OK):**
-```json
-{
-  "status": "success",
-  "message": "Komoditas berhasil diperbarui.",
-  "data": {
-    "id": 7,
-    "nama": "Ikan Bandeng Juata",
-    "kategori": "Daging & Telur",
-    "harga": 40000,
-    "kondisi": "Harga Naik"
-  }
-}
-```
-
----
-
-### 5. DELETE /api/komoditas.php?id={id} (Delete Resource)
-* **Tujuan:** Menghapus komoditas setelah memeriksa existence datanya.
-* **Query Parameter:** `id` (integer)
-* **Contoh Request:** `DELETE /api/komoditas.php?id=7`
-* **Contoh Respons Berhasil (200 OK):**
-```json
-{
-  "status": "success",
-  "message": "Komoditas dengan ID 7 berhasil dihapus."
-}
-```
-* **Contoh Respons jika ID Tidak Ada (404 Not Found):**
-```json
-{
-  "status": "error",
-  "error": {
-    "code": 404,
-    "message": "Komoditas dengan ID 99999 tidak ditemukan untuk dihapus.",
-    "fields": { "id": "Data tidak ada" }
-  }
-}
-```
-

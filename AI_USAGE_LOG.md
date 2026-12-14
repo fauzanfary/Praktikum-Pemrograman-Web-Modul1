@@ -24,3 +24,13 @@
 | 22 Sept 2026 | Panduan pengujian (testing) dan penyusunan laporan. | "sekarang beritahu untuk laporan nya dan gimana test dan apa yang harus di ss" | Mendapat instruksi detail cara cek *Console* & *Network*, daftar screenshot, dan draf refleksi. | Melakukan praktik inspeksi (*F12*) langsung pada peramban web. | Menjadikan draf refleksi dan hasil uji sebagai isi laporan tugas. |
 
 <!-- SUKSES LANCAR REZEKI -->
+
+
+**AI Usage Log Modul 11–15:**
+| Tanggal | Tujuan Penggunaan AI | Prompt Ringkas | Hasil | Verifikasi | Keputusan Mahasiswa |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 10 Nov 2026 | Implementasi CRUD full-stack & validasi API komoditas (Modul 11). | "Bantu buat CRUD komoditas, validasi 422, dan error handling 500" | Pembuatan `src/KomoditasRepository.php`, `api/komoditas.php`, dan `docs/api.md`. | Uji langsung semua method CRUD di Postman & MySQL lokal. | Dipakai sebagai backend utama proyek Pangan Tarakanku. |
+| 11 Nov 2026 | Implementasi autentikasi session, BCrypt, dan RBAC 401/403 (Modul 12). | "Bantu buat register, login, logout, /api/me.php, dan requireRole" | Pembuatan `src/AuthHelper.php`, `api/login.php`, `api/register.php`, `api/me.php`, `api/logout.php`. | Uji matriks role anonymous, viewer, petugas, admin di Postman. | Diterapkan penuh untuk melindungi endpoint modifikasi data. |
+| 20 Nov 2026 | Security review OWASP Top 10:2025 & CSRF defense (Modul 13). | "Bantu kerjakan security review, CSRF token hash_equals, dan composer validate" | Penambahan `generateCsrfToken()`, `verifyCsrfToken()`, `api/csrf.php`, dan `uji_modul_13.php`. | Menjalankan `php uji_modul_13.php` (100% lulus) dan cek Postman 403. | Dipakai sebagai bukti remediasi keamanan pada branch `security-review`. |
+| 01 Des 2026 | Testing 14 case, perbaikan Lighthouse, mode production & CI (Modul 14). | "Bantu buat TEST_PLAN, perbaiki isu Lighthouse, display_errors=Off, dan CI" | Pembuatan `TEST_PLAN.md`, perbaikan 5 isu `index.html`, proteksi `api/middleware.php`, `.github/workflows/php-lint.yml`. | Menjalankan `php uji_modul_14.php` (14/14 PASS) dan audit ulang Lighthouse (SEO 100, A11y 95). | Dipakai sebagai baseline kualitas sebelum rilis. |
+| 10 Des 2026 | Finalisasi dokumentasi Release Candidate `v1.0.0-rc1` (Modul 15). | "Bantu rangkum modul 15 dan lengkapi dokumentasi final proyek" | Pembaruan `README.md`, `docs/api.md`, `docs/USER_GUIDE.md`, `docs/ERD.md`, `DEFINITION_OF_DONE.md`, `RELEASE_NOTES.md`. | Pemeriksaan ulang kesesuaian seluruh dokumen dengan endpoint aktual proyek. | Disimpan di repositori sebagai dokumentasi final proyek semester. |
