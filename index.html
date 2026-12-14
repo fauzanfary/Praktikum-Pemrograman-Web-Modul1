@@ -4,7 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Pangan Tarakanku - Sistem Informasi Pemantauan Harga Pangan, Peta Wilayah, dan Harga Eceran Tertinggi (HET) Kota Tarakan, Kalimantan Utara.">
     <title>Pangan Tarakanku - Informasi Harga Pangan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +18,7 @@
     <nav class="navbar">
         <div class="container nav-container">
             <div class="logo-area">
-                <img src="logo.jpg" alt="Logo Pangan Tarakanku" style="height: 70px; width: auto; object-fit: contain;">
+                <img src="logo.jpg" alt="Logo Pangan Tarakanku" width="140" height="70" style="height: 70px; width: auto; object-fit: contain;">
             </div>
             <ul class="nav-links">
                 <li><a href="index.html" class="active">Komoditas</a></li>
@@ -36,23 +39,23 @@
         <!-- Section 1: Harga Komoditas Rata-rata -->
         <section class="section">
             <div class="section-header text-center">
-                <h2>Harga rata-rata komoditas hari ini di Tarakan</h2>
+                <h1>Harga rata-rata komoditas hari ini di Tarakan</h1>
                 <p class="subtitle">Harga dibandingkan dengan hari sebelumnya</p>
             </div>
 
             <div class="slider-wrapper" style="position: relative; padding: 0 40px;">
-                <button id="prev-komoditas" class="prev-btn"
+                <button type="button" id="prev-komoditas" class="prev-btn" aria-label="Komoditas sebelumnya"
                     style="position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 10; width: 40px; height: 40px; border-radius: 50%; cursor: pointer;"><i
-                        class="fa-solid fa-chevron-left"></i></button>
+                        class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
 
                 <div id="komoditas-container"
                     style="display: grid; grid-template-rows: repeat(2, 1fr); grid-auto-flow: column; grid-auto-columns: 260px; gap: 20px; overflow-x: hidden; scroll-behavior: smooth; padding: 10px 5px;">
                     <!-- Card komoditas akan dirender oleh JavaScript -->
                 </div>
 
-                <button id="next-komoditas" class="next-btn"
+                <button type="button" id="next-komoditas" class="next-btn" aria-label="Komoditas berikutnya"
                     style="position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 10; width: 40px; height: 40px; border-radius: 50%; cursor: pointer;"><i
-                        class="fa-solid fa-chevron-right"></i></button>
+                        class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
             </div>
         </section>
 
@@ -64,7 +67,7 @@
             </div>
             <div class="map-layout">
                 <div class="map-illustration">
-                    <img src="PETATARAKAN.png" alt="Peta Tarakan">
+                    <img src="PETATARAKAN.png" alt="Peta Wilayah Kota Tarakan" width="520" height="360" loading="lazy" style="max-width: 100%; height: auto;">
                 </div>
                 <div class="region-list" id="region-container">
                     <!-- List Wilayah dirender oleh JS -->
@@ -110,9 +113,9 @@
                     <button class="btn-filter" data-filter="Harga Stabil">Harga Stabil</button>
                 </div>
                 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                    <input type="text" id="search-input" placeholder="Cari komoditas..."
+                    <input type="text" id="search-input" aria-label="Cari komoditas" placeholder="Cari komoditas..."
                         style="padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 8px; outline: none;">
-                    <select id="limit-select" style="padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px;">
+                    <select id="limit-select" aria-label="Jumlah item per halaman" style="padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px;">
                         <option value="5">5 Item</option>
                         <option value="10">10 Item</option>
                         <option value="20">20 Item</option>
@@ -219,39 +222,25 @@
 
                 <!-- [Latihan 2] Input pencarian berita -->
                 <div style="max-width: 400px; margin: 15px auto 0;">
-                    <input type="text" id="search-berita" placeholder="Cari judul berita..."
+                    <input type="text" id="search-berita" aria-label="Cari judul berita" placeholder="Cari judul berita..."
                         style="width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; outline: none;">
                 </div>
             </div>
 
             <!-- [Langkah Praktikum 5 & Latihan 1] Indikator Status & Tombol Retry -->
-            <div id="berita-status" style="text-align: center; margin-bottom: 15px; font-weight: 600;"></div>
+            <div id="berita-status" role="status" aria-live="polite" style="text-align: center; margin-bottom: 15px; font-weight: 600;"></div>
             <div style="text-align: center; margin-bottom: 20px;">
-                <button id="btn-retry-berita" class="btn-primary" style="display: none;">
-                    <i class="fa-solid fa-rotate-right"></i> Coba Lagi
+                <button type="button" id="btn-retry-berita" class="btn-primary" style="display: none;">
+                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba Lagi
                 </button>
             </div>
 
             <div class="carousel-container">
-                <button class="nav-btn" id="prev-berita"><i class="fa-solid fa-chevron-left"></i></button>
+                <button type="button" class="nav-btn" id="prev-berita" aria-label="Berita sebelumnya"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
                 <div class="komoditas-track" id="berita-container">
                     <!-- Cards Berita akan dirender oleh JS dari Fetch API -->
                 </div>
-                <button class="nav-btn" id="next-berita"><i class="fa-solid fa-chevron-right"></i></button>
-            </div>
-        </section>
-
-        <!-- Section 6: Berita Terkini -->
-        <section class="section">
-            <div class="section-header">
-                <h2>Berita Pangan Terkini</h2>
-            </div>
-            <div class="carousel-container">
-                <button class="nav-btn" id="prev-berita"><i class="fa-solid fa-chevron-left"></i></button>
-                <div class="komoditas-track" id="berita-container">
-                    <!-- Cards Berita akan dirender oleh JS -->
-                </div>
-                <button class="nav-btn" id="next-berita"><i class="fa-solid fa-chevron-right"></i></button>
+                <button type="button" class="nav-btn" id="next-berita" aria-label="Berita berikutnya"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
             </div>
         </section>
     </main>

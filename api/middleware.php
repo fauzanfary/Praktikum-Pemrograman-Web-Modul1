@@ -20,6 +20,17 @@ function applyApiMiddleware(): void
         }
     }
 
+    // 1b. [Modul 14 - Langkah 7 & Latihan 3] Proteksi error detail di mode production
+    $appEnv = strtolower(trim((string)($_ENV['APP_ENV'] ?? 'development')));
+    $appDebug = strtolower(trim((string)($_ENV['APP_DEBUG'] ?? 'true')));
+    $forceProdHeader = isset($_GET['simulate_prod']) && $_GET['simulate_prod'] === '1';
+    if ($appEnv === 'production' || $appDebug === 'false' || $appDebug === '0' || $forceProdHeader) {
+        ini_set('display_errors', '0');
+        ini_set('display_startup_errors', '0');
+        ini_set('log_errors', '1');
+        error_reporting(E_ALL);
+    }
+
     // 2. Set header respon default JSON UTF-8 dan security header
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
@@ -31,7 +42,9 @@ function applyApiMiddleware(): void
 
     // 4. Validasi Content-Type khusus request dengan body (POST, PUT, PATCH)
     $method = $_SERVER['REQUEST_METHOD'] ?? 'UNKNOWN';
-    if (in_array($method, ['POST', 'PUT', 'PATCH'], true)) {
+    $requestUri = $_SERVER['REQUEST_URI'] ?? '';
+    // Request POST tanpa body (seperti /api/logout.php) tidak mewajibkan Content-Type
+    if (in_array($method, ['POST', 'PUT', 'PATCH'], true) && stripos($requestUri, 'logout.php') === false) {
         $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
         // Pastikan client mengirimkan Content-Type application/json
         if (stripos($contentType, 'application/json') === false) {
